@@ -1,31 +1,69 @@
-# Set the compiler and compiler flags
+# Compiler settings
 CC = gcc
-# -g adds debugging information to the executable file while -Wall enables all the warnings
-CFLAGS  = -g -Wall
+CXX = g++
+CFLAGS = -g -Wall -std=c99
+CXXFLAGS = -g -Wall -std=c++17
+LDFLAGS =
 
-# The build target executable:
-all: test
+# Source files
+C_SOURCES = storage_mgr.c dberror.c
+C_HEADERS = storage_mgr.h dberror.h test_helper.h
+CPP_HEADERS = Page.h StorageManager.h BufferPool.h Record.h
 
-# To create the executable file
-test: test_assign1_1.o storage_mgr.o dberror.o 
-	$(CC) $(CFLAGS) -o test_assign1 test_assign1_1.o storage_mgr.o dberror.o -lm
+# Object files
+C_OBJECTS = $(C_SOURCES:.c=.o)
 
-# To create the object file
-test_assign1_1.o: test_assign1_1.c dberror.h storage_mgr.h test_helper.h
-	$(CC) $(CFLAGS) -c test_assign1_1.c -lm
+# Executables
+C_TEST = test_assign_1
+CPP_TEST = test_cpp
 
-# To create the object file
-storage_mgr.o: storage_mgr.c storage_mgr.h 
-	$(CC) $(CFLAGS) -c storage_mgr.c -lm
+# Default target
+all: $(C_TEST) $(CPP_TEST)
 
-# To create the object file
-dberror.o: dberror.c dberror.h 
-	$(CC) $(CFLAGS) -c dberror.c
+# C test executable
+$(C_TEST): $(C_OBJECTS) test_assign_1_1.c
+	$(CC) $(CFLAGS) -o $@ test_assign_1_1.c $(C_OBJECTS) $(LDFLAGS)
 
-# To remove generated files
-clean: 
-	$(RM) test *.o *~ test_assign1 *.bin
+# C++ test executable
+$(CPP_TEST): $(C_OBJECTS) test_cpp.cpp $(CPP_HEADERS)
+	$(CXX) $(CXXFLAGS) -o $@ test_cpp.cpp $(C_OBJECTS) $(LDFLAGS)
 
-# Run the test
-run_test:
-	./test_assign1
+# C object files
+%.o: %.c $(C_HEADERS)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# Run C tests
+run_test: $(C_TEST)
+	./$(C_TEST)
+
+# Run C++ tests
+run_cpp_test: $(CPP_TEST)
+	./$(CPP_TEST)
+
+# Run all tests
+run_all_tests: run_test run_cpp_test
+	@echo "All tests completed!"
+
+# Clean build artifacts
+clean:
+	rm -f $(C_OBJECTS) $(C_TEST) $(CPP_TEST)
+	rm -f *.bin
+
+# Clean everything including test files
+distclean: clean
+	rm -f *~
+
+# Help target
+help:
+	@echo "Available targets:"
+	@echo "  all             - Build both C and C++ tests (default)"
+	@echo "  test_assign_1   - Build C test only"
+	@echo "  test_cpp        - Build C++ test only"
+	@echo "  run_test        - Build and run C tests"
+	@echo "  run_cpp_test    - Build and run C++ tests"
+	@echo "  run_all_tests   - Build and run all tests"
+	@echo "  clean           - Remove build artifacts and .bin files"
+	@echo "  distclean       - Remove all generated files"
+	@echo "  help            - Show this help message"
+
+.PHONY: all run_test run_cpp_test run_all_tests clean distclean help
